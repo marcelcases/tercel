@@ -22,7 +22,9 @@ const (
 	maxFrame       = 64 << 10
 	minICEPort     = 55000
 	maxICEPort     = 55099
-	recoveryWindow = 10 * time.Second
+	recoveryWindow = 60 * time.Second
+	heartbeatEvery = 15 * time.Second
+	heartbeatFrame = 4
 )
 
 type Manager struct {
@@ -43,6 +45,7 @@ type session struct {
 	closed          bool
 	closeOnce       sync.Once
 	recovery        *time.Timer
+	heartbeatStop   chan struct{}
 	answerSent      bool
 	localCandidates []webrtc.ICECandidateInit
 }
@@ -115,6 +118,7 @@ func (t *session) offer(ctx context.Context, raw json.RawMessage) error {
 					t.close("pty_start_failed")
 					return
 				}
+				t.startHeartbeat()
 				_ = t.manager.send(context.Background(), "terminal.signal", control.TerminalSignal{TerminalID: t.id, Kind: "active", Data: json.RawMessage(`{}`)})
 			})
 			dc.OnMessage(t.message)
@@ -247,6 +251,42 @@ func terminalEnvironment(environment []string) []string {
 	return append(filtered, "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=hopty")
 }
 
+func (t *session) startHeartbeat() {
+	t.mu.Lock()
+	if t.closed || t.dc == nil || t.heartbeatStop != nil {
+		t.mu.Unlock()
+		return
+	}
+	dc := t.dc
+	stop := make(chan struct{})
+	t.heartbeatStop = stop
+	t.mu.Unlock()
+	go func() {
+		ticker := time.NewTicker(heartbeatEvery)
+		defer func() {
+			ticker.Stop()
+			t.mu.Lock()
+			if t.heartbeatStop == stop {
+				t.heartbeatStop = nil
+			}
+			t.mu.Unlock()
+		}()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+				t.mu.Lock()
+				closed := t.closed || t.dc != dc
+				t.mu.Unlock()
+				if closed || dc.Send([]byte{heartbeatFrame}) != nil {
+					return
+				}
+			}
+		}
+	}()
+}
+
 func (t *session) copyOutput(ptmx *os.File) {
 	buffer := make([]byte, maxFrame-1)
 	for {
@@ -267,6 +307,13 @@ func (t *session) copyOutput(ptmx *os.File) {
 func (t *session) message(message webrtc.DataChannelMessage) {
 	if message.IsString || len(message.Data) == 0 || len(message.Data) > maxFrame {
 		t.close("invalid_frame")
+		return
+	}
+	if message.Data[0] == heartbeatFrame {
+		if len(message.Data) != 1 {
+			t.close("invalid_frame")
+		}
+		// DataChannel keepalive. It is intentionally not forwarded to the PTY.
 		return
 	}
 	t.mu.Lock()
@@ -319,6 +366,10 @@ func (t *session) close(reason string) {
 		t.closed = true
 		if t.recovery != nil {
 			t.recovery.Stop()
+		}
+		if t.heartbeatStop != nil {
+			close(t.heartbeatStop)
+			t.heartbeatStop = nil
 		}
 		ptmx, dc, pc := t.pty, t.dc, t.pc
 		t.mu.Unlock()

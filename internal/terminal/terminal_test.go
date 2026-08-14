@@ -3,6 +3,8 @@ package terminal
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/pion/webrtc/v4"
 )
 
 func TestCloseReasonAcceptsLeaseExpiry(t *testing.T) {
@@ -11,6 +13,14 @@ func TestCloseReasonAcceptsLeaseExpiry(t *testing.T) {
 	}
 	if reason := closeReason(json.RawMessage(`{"reason":""}`)); reason != "browser_closed" {
 		t.Fatalf("empty reason = %q", reason)
+	}
+}
+
+func TestHeartbeatFrameDoesNotCloseTerminal(t *testing.T) {
+	terminal := &session{}
+	terminal.message(webrtc.DataChannelMessage{Data: []byte{heartbeatFrame}})
+	if terminal.closed {
+		t.Fatal("heartbeat frame closed terminal")
 	}
 }
 
