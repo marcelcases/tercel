@@ -160,19 +160,24 @@ func installerValue(script []byte, name string) (string, error) {
 }
 
 func validAgentVersion(value string) bool {
-	if len(value) < 2 || value[0] != 'v' || !isVersionAlphaNumeric(value[1]) {
+	if len(value) < 2 || value[0] != 'v' {
 		return false
 	}
-	for _, character := range value[1:] {
-		if !isVersionAlphaNumeric(byte(character)) && !strings.ContainsRune("._-", character) {
+	parts := strings.Split(value[1:], ".")
+	if len(parts) != 3 {
+		return false
+	}
+	for _, part := range parts {
+		if part == "" || (len(part) > 1 && part[0] == '0') {
 			return false
+		}
+		for _, character := range part {
+			if character < '0' || character > '9' {
+				return false
+			}
 		}
 	}
 	return true
-}
-
-func isVersionAlphaNumeric(character byte) bool {
-	return (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9')
 }
 
 func validChecksum(value string) bool {
