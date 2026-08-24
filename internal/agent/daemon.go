@@ -197,6 +197,12 @@ func (d *Daemon) revoke() string {
 	if connection == nil {
 		return "agent control connection is unavailable"
 	}
+	d.stateMu.RLock()
+	paired := d.paired
+	d.stateMu.RUnlock()
+	if !paired {
+		return "no Hopty passkey is paired"
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	err := control.RevokeCredential(ctx, connection)
 	cancel()
@@ -223,6 +229,9 @@ func (d *Daemon) createPairing() (*localapi.Pairing, string) {
 	defer cancel()
 	created, err := control.CreatePairing(ctx, d.connection, pairingIdentity())
 	if err != nil {
+		// An expired request may have been pruned with this unpaired agent.
+		// Reconnect so the service can register the identity again.
+		d.connection.CloseNow()
 		return nil, "agent control connection is unavailable"
 	}
 	return &localapi.Pairing{URL: created.PairingURL, Code: created.VerificationCode, ExpiresAt: created.ExpiresAt.UTC().Format(time.RFC3339)}, ""
@@ -237,6 +246,7 @@ func (d *Daemon) cancelPairing() string {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := control.CancelPairing(ctx, d.connection); err != nil {
+		d.connection.CloseNow()
 		return "agent control connection is unavailable"
 	}
 	return ""

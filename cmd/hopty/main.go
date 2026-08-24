@@ -21,6 +21,8 @@ import (
 var version = "dev"
 var errPairingExpired = errors.New("pairing link expired")
 
+const noPairedPasskeyMessage = "no Hopty passkey is paired"
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		if !errors.Is(err, errPairingExpired) {
@@ -172,10 +174,15 @@ func request(home, command string, retryUnavailable bool) (localapi.Response, er
 func revoke(home string) error {
 	response, err := request(home, "revoke", true)
 	if err != nil {
+		if err.Error() == noPairedPasskeyMessage {
+			fmt.Println("No Hopty passkey is paired.")
+			return nil
+		}
 		return err
 	}
 	_ = response
 	fmt.Println("Passkey revoked.")
+	fmt.Println("You can now delete the saved Hopty passkey.")
 	return nil
 }
 
@@ -257,7 +264,7 @@ const managedShellBlock = "# Hopty\n. \"$HOME/.local/bin/env\"\nexport PATH=\"$H
 const managedEnvFile = "# Hopty-managed local environment.\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
 
 func uninstall(home string) error {
-	if _, err := request(home, "revoke", true); err != nil && !strings.Contains(err.Error(), "agent is not running") {
+	if _, err := request(home, "revoke", true); err != nil && !strings.Contains(err.Error(), "agent is not running") && !strings.Contains(err.Error(), noPairedPasskeyMessage) {
 		return err
 	}
 	if err := stopUserService(home); err != nil {
@@ -293,6 +300,7 @@ func uninstall(home string) error {
 		return err
 	}
 	fmt.Println("Hopty Agent uninstalled successfully.")
+	fmt.Println("If you saved a Hopty passkey, you can delete it now.")
 	return nil
 }
 

@@ -107,6 +107,38 @@ func TestPrintStatusWithMultipleSessionsUsesOneSummary(t *testing.T) {
 	}
 }
 
+func TestRevokePrintsPasskeyDeletionGuidance(t *testing.T) {
+	home := t.TempDir()
+	serverResult := serveLocalResponse(t, home, localapi.Response{})
+	var revokeErr error
+	output := captureOutput(t, func() { revokeErr = revoke(home) })
+	if revokeErr != nil {
+		t.Fatal(revokeErr)
+	}
+	if output != "Passkey revoked.\nYou can now delete the saved Hopty passkey.\n" {
+		t.Fatalf("revoke output = %q", output)
+	}
+	if err := <-serverResult; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRevokeWithoutPasskeyIsNotMisleading(t *testing.T) {
+	home := t.TempDir()
+	serverResult := serveLocalResponse(t, home, localapi.Response{Error: noPairedPasskeyMessage})
+	var revokeErr error
+	output := captureOutput(t, func() { revokeErr = revoke(home) })
+	if revokeErr != nil {
+		t.Fatal(revokeErr)
+	}
+	if output != "No Hopty passkey is paired.\n" {
+		t.Fatalf("revoke output = %q", output)
+	}
+	if err := <-serverResult; err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestPairWaitExpiryReturnsFailure(t *testing.T) {
 	home := t.TempDir()
 	socket := filepath.Join(home, "run", "agent.sock")
@@ -146,6 +178,37 @@ func TestPairWaitExpiryReturnsFailure(t *testing.T) {
 	if !strings.Contains(output, "Pairing link expired. Run hopty pair to try again.") {
 		t.Fatalf("pair output = %q", output)
 	}
+}
+
+func serveLocalResponse(t *testing.T, home string, response localapi.Response) <-chan error {
+	t.Helper()
+	socket := filepath.Join(home, "run", "agent.sock")
+	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := make(chan error, 1)
+	go func() {
+		connection, acceptErr := listener.Accept()
+		if acceptErr != nil {
+			result <- acceptErr
+			return
+		}
+		defer connection.Close()
+		defer listener.Close()
+		request, readErr := localapi.ReadRequest(connection)
+		if readErr == nil && request.Command != "revoke" {
+			readErr = errors.New("unexpected local API command")
+		}
+		if readErr == nil {
+			readErr = localapi.WriteResponse(connection, response)
+		}
+		result <- readErr
+	}()
+	return result
 }
 
 func assertStatusSpacing(t *testing.T, output string) {
