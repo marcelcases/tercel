@@ -50,7 +50,7 @@ step "Downloading Hopty $HOPTY_VERSION for Linux/$arch"
 if command -v curl >/dev/null 2>&1; then
   if [ -t 1 ]; then
     printf '%s' "$accent"
-    curl --fail --location --proto '=https' --tlsv1.2 --progress-bar -o "$work/hopty" "$base_url/$asset"
+    COLUMNS=80 curl --fail --location --proto '=https' --tlsv1.2 --progress-bar -o "$work/hopty" "$base_url/$asset"
     printf '%s\n' "$reset"
   else
     curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 -o "$work/hopty" "$base_url/$asset"
