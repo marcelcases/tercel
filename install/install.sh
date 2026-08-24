@@ -9,11 +9,11 @@ umask 077
 : "${HOPTY_SERVICE_URL:?HOPTY_SERVICE_URL is required}"
 
 if [ -t 1 ]; then
-  accent=$(printf '\033[1;38;2;232;138;69m'); dim=$(printf '\033[2m'); reset=$(printf '\033[0m')
+  accent=$(printf '\033[1;38;2;232;138;69m'); reset=$(printf '\033[0m')
 else
-  accent= dim= reset=
+  accent= reset=
 fi
-heading() { printf '\n%s╭─ Hopty%s\n%s│  One hop to your shell.%s\n%s╰─%s\n' "$accent" "$reset" "$dim" "$reset" "$accent" "$reset"; }
+heading() { printf '\n%s╭─ Hopty%s\n│  One hop to your shell.\n%s╰─%s\n' "$accent" "$reset" "$accent" "$reset"; }
 step() { printf '%s›%s %s\n' "$accent" "$reset" "$1"; }
 success() { printf '%s✓%s %s\n' "$accent" "$reset" "$1"; }
 
@@ -69,7 +69,7 @@ ln -sfn "$bin_dir/hopty" "$local_bin/hopty"
 success "Verified agent installed"
 
 step "Starting the local agent"
-printf '%s  Waiting up to 35 seconds for the local agent to start%s\n' "$dim" "$reset"
+printf '  Waiting for the local agent to start\n'
 mkdir -p "$HOME/.config/systemd/user"
 cat >"$HOME/.config/systemd/user/hopty.service" <<EOF
 [Unit]
@@ -132,7 +132,7 @@ fi
 
 printf '\n%sHopty is ready.%s\n\n' "$accent" "$reset"
 printf 'Go to %shttps://hopty.net%s and open a new shell.\n\n' "$accent" "$reset"
-printf '%sOptional:%s keep the agent running after logout with:\n  sudo loginctl enable-linger %s\n\n' "$dim" "$reset" "$(id -un)"
+printf 'Optional: keep the agent running after logout with:\n  sudo loginctl enable-linger %s\n\n' "$(id -un)"
 printf 'To upgrade agent, run: %shopty upgrade%s\n' "$accent" "$reset"
 printf 'To revoke passkey, run: %shopty revoke%s\n' "$accent" "$reset"
 printf 'To uninstall, run: %shopty uninstall%s\n\n' "$accent" "$reset"

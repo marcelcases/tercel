@@ -19,10 +19,13 @@ import (
 )
 
 var version = "dev"
+var errPairingExpired = errors.New("pairing link expired")
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "hopty:", err)
+		if !errors.Is(err, errPairingExpired) {
+			fmt.Fprintln(os.Stderr, "hopty:", err)
+		}
 		os.Exit(1)
 	}
 }
@@ -145,7 +148,7 @@ func pair(home string, wait bool) error {
 		time.Sleep(time.Second)
 	}
 	fmt.Print("\r\033[KPairing link expired. Run hopty pair to try again.\n")
-	return nil
+	return errPairingExpired
 }
 
 func request(home, command string, retryUnavailable bool) (localapi.Response, error) {
@@ -177,6 +180,8 @@ func revoke(home string) error {
 }
 
 func printStatus(status localapi.Status) {
+	fmt.Println()
+	defer fmt.Println()
 	versionText := strings.TrimPrefix(status.AgentVersion, "v")
 	if versionText == "" {
 		versionText = "unknown"

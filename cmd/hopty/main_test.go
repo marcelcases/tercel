@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"io"
+	"net"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -26,10 +29,11 @@ func TestPrintStatusUnpaired(t *testing.T) {
 	output := captureOutput(t, func() {
 		printStatus(localapi.Status{AgentVersion: "v0.1.0-beta.1"})
 	})
-	want := "Hopty Agent v0.1.0-beta.1 is installed.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n"
+	want := "\nHopty Agent v0.1.0-beta.1 is installed.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n\n"
 	if output != want {
 		t.Fatalf("status output = %q, want %q", output, want)
 	}
+	assertStatusSpacing(t, output)
 }
 
 func TestPrintStatusPairedWithoutSessions(t *testing.T) {
@@ -38,6 +42,7 @@ func TestPrintStatusPairedWithoutSessions(t *testing.T) {
 	output := captureOutput(t, func() {
 		printStatus(localapi.Status{AgentVersion: "v0.1.0-beta.1", Paired: true, LastAccessAt: &last, PasskeyCreatedAt: &created})
 	})
+	assertStatusSpacing(t, output)
 	for _, field := range []string{
 		"Hopty Agent v0.1.0-beta.1 is up.",
 		"No active sessions.",
@@ -57,6 +62,7 @@ func TestPrintStatusWithSession(t *testing.T) {
 	output := captureOutput(t, func() {
 		printStatus(localapi.Status{AgentVersion: "v0.1.0-beta.1", Paired: true, Sessions: []localapi.SessionStatus{{User: "user@host", Connection: "direct", Transport: "WebRTC", LatencyMS: 5, IncomingIP: "203.0.113.7"}}})
 	})
+	assertStatusSpacing(t, output)
 	for _, field := range []string{
 		"Hopty Agent v0.1.0-beta.1 is up.",
 		"Active sessions     1",
@@ -83,6 +89,7 @@ func TestPrintStatusWithMultipleSessionsUsesOneSummary(t *testing.T) {
 			{User: "marcel@phone", Connection: "relayed", Transport: "TURN", LatencyMS: 8, IncomingIP: "203.0.113.7"},
 		}})
 	})
+	assertStatusSpacing(t, output)
 	for _, field := range []string{
 		"Active sessions     2",
 		"User                multiple",
@@ -97,6 +104,57 @@ func TestPrintStatusWithMultipleSessionsUsesOneSummary(t *testing.T) {
 	}
 	if strings.Count(output, "User                ") != 1 {
 		t.Fatalf("status output replicated session details: %q", output)
+	}
+}
+
+func TestPairWaitExpiryReturnsFailure(t *testing.T) {
+	home := t.TempDir()
+	socket := filepath.Join(home, "run", "agent.sock")
+	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	serverResult := make(chan error, 1)
+	go func() {
+		connection, acceptErr := listener.Accept()
+		if acceptErr != nil {
+			serverResult <- acceptErr
+			return
+		}
+		defer connection.Close()
+		request, readErr := localapi.ReadRequest(connection)
+		if readErr == nil && request.Command != "pair" {
+			readErr = errors.New("unexpected local API command")
+		}
+		if readErr == nil {
+			readErr = localapi.WriteResponse(connection, localapi.Response{Pairing: &localapi.Pairing{URL: "https://hopty.net/pair#token", Code: "ABCD", ExpiresAt: time.Now().Add(-time.Second).Format(time.RFC3339)}})
+		}
+		serverResult <- readErr
+	}()
+	var pairErr error
+	output := captureOutput(t, func() { pairErr = pair(home, true) })
+	if !errors.Is(pairErr, errPairingExpired) {
+		t.Fatalf("pair error = %v, want errPairingExpired", pairErr)
+	}
+	if err := <-serverResult; err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output, "Pairing link expired. Run hopty pair to try again.") {
+		t.Fatalf("pair output = %q", output)
+	}
+}
+
+func assertStatusSpacing(t *testing.T, output string) {
+	t.Helper()
+	if !strings.HasPrefix(output, "\n") {
+		t.Fatalf("status output has no leading blank line: %q", output)
+	}
+	if !strings.HasSuffix(output, "\n\n") {
+		t.Fatalf("status output has no trailing blank line: %q", output)
 	}
 }
 
