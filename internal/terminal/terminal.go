@@ -248,7 +248,7 @@ func terminalEnvironment(environment []string) []string {
 		}
 		filtered = append(filtered, variable)
 	}
-	return append(filtered, "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=hopty")
+	return append(filtered, "TERM=xterm-ghostty", "COLORTERM=truecolor", "TERM_PROGRAM=hopty")
 }
 
 func (t *session) startHeartbeat() {
