@@ -20,6 +20,7 @@ import (
 const (
 	label          = "hopty.terminal.v1"
 	maxFrame       = 64 << 10
+	maxOutputFrame = 16 << 10 // Stay below browser/Pion SCTP message-size boundaries.
 	minICEPort     = 55000
 	maxICEPort     = 55099
 	recoveryWindow = 60 * time.Second
@@ -288,7 +289,7 @@ func (t *session) startHeartbeat() {
 }
 
 func (t *session) copyOutput(ptmx *os.File) {
-	buffer := make([]byte, maxFrame-1)
+	buffer := make([]byte, maxOutputFrame-1)
 	for {
 		n, err := ptmx.Read(buffer)
 		if n > 0 {

@@ -399,6 +399,8 @@ The browser and agent negotiate one reliable, ordered WebRTC DataChannel named `
 | `0x03` | agent → browser | 4-byte signed big-endian exit status, then 1-byte close reason | Exactly 5 bytes; sent once before normal shell-exit closure when channel state permits. |
 | `0x04` | both | UTF-8 protocol error | At most 256 bytes, valid UTF-8, and never terminal content. |
 
+The agent emits PTY output in frames no larger than 16 KiB, below the smallest browser/Pion SCTP message-size boundary observed in practice. The 64 KiB limit remains the accepted protocol maximum for incoming frames.
+
 Unknown frame types, invalid lengths, invalid dimensions, oversized frames, invalid UTF-8 errors, and invalid direction close the terminal with `invalid_message`.
 
 Close-reason enum values are `0x01 shell_exit`, `0x02 channel_closed`, `0x03 recovery_timeout`, `0x04 agent_shutdown`, `0x05 credential_revoked`, and `0x06 credential_replaced`.
