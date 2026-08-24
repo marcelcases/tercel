@@ -29,7 +29,7 @@ func TestPrintStatusUnpaired(t *testing.T) {
 	output := captureOutput(t, func() {
 		printStatus(localapi.Status{AgentVersion: "v0.1.0-beta.1"})
 	})
-	want := "\nHopty Agent v0.1.0-beta.1 is installed.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n\n"
+	want := "\nHopty Agent v0.1.0-beta.1 is installed.\n\nNo Hopty passkey is paired.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n\n"
 	if output != want {
 		t.Fatalf("status output = %q, want %q", output, want)
 	}
@@ -139,7 +139,7 @@ func TestRevokeWithoutPasskeyIsNotMisleading(t *testing.T) {
 	}
 }
 
-func TestPairWaitExpiryReturnsFailure(t *testing.T) {
+func TestPairDefaultsToWaitingAndReturnsFailureOnExpiry(t *testing.T) {
 	home := t.TempDir()
 	socket := filepath.Join(home, "run", "agent.sock")
 	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
@@ -168,7 +168,7 @@ func TestPairWaitExpiryReturnsFailure(t *testing.T) {
 		serverResult <- readErr
 	}()
 	var pairErr error
-	output := captureOutput(t, func() { pairErr = pair(home, true) })
+	output := captureOutput(t, func() { pairErr = run([]string{"pair", "--home", home}) })
 	if !errors.Is(pairErr, errPairingExpired) {
 		t.Fatalf("pair error = %v, want errPairingExpired", pairErr)
 	}

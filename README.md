@@ -29,12 +29,15 @@ The service Pages build resolves the latest published release from GitHub metada
 Useful local commands:
 
 ```text
-hopty status       # installed, paired, or active-session status
-hopty upgrade      # download and install the latest verified agent release
+hopty pair        # create a pairing link and wait for browser confirmation
+hopty status      # installed, paired, or active-session status
+hopty upgrade     # download and install the latest verified agent release
 hopty revoke       # revoke the passkey and close active sessions
 hopty uninstall    # revoke, stop the user service, and remove agent files
 ```
 
 The installer sources `~/.local/bin/env` and adds `~/.local/bin` to both `.profile` and `.bashrc`. Uninstall removes only the installer-managed block and environment file.
+
+`hopty agent` is the foreground daemon entry point used by the generated systemd user service (or the installer fallback). It maintains the local control socket and hosted control connection; users normally do not run it directly.
 
 Direct WebRTC uses agent UDP ports `55000-55099`. Hosts with a default-deny firewall must allow that inbound range at both host and provider firewalls to avoid TURN relay fallback. Terminal traffic remains DTLS-encrypted. No firewall change is needed when relayed operation is acceptable.

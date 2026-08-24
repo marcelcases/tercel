@@ -46,7 +46,7 @@ func run(args []string) error {
 	flags.SetOutput(os.Stderr)
 	home := flags.String("home", defaultHome(), "Hopty state directory")
 	cancel := flags.Bool("cancel", false, "cancel the pending pairing request")
-	wait := flags.Bool("wait", false, "wait for browser pairing to complete")
+	wait := flags.Bool("wait", false, "wait for browser pairing to complete (default for pair)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -70,7 +70,7 @@ func run(args []string) error {
 		if *cancel {
 			return call(*home, "cancel")
 		}
-		return pair(*home, *wait)
+		return pair(*home, true)
 	case "revoke":
 		if *wait {
 			return errors.New("--wait is only valid with pair")
@@ -194,7 +194,7 @@ func printStatus(status localapi.Status) {
 		versionText = "unknown"
 	}
 	if !status.Paired {
-		fmt.Printf("Hopty Agent v%s is installed.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n", versionText)
+		fmt.Printf("Hopty Agent v%s is installed.\n\nNo Hopty passkey is paired.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n", versionText)
 		return
 	}
 	fmt.Printf("Hopty Agent v%s is up.\n\n", versionText)
