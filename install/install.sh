@@ -13,7 +13,7 @@ if [ -t 1 ]; then
 else
   accent= reset=
 fi
-heading() { printf '\n%s╭─%s Hopty\n%s╰─%s One hop to your shell.\n' "$accent" "$reset" "$accent" "$reset"; }
+heading() { printf '\n%s╭─%s\n%s|  Hopty%s\n%s|  One hop to your shell.%s\n%s╰─%s\n' "$accent" "$reset" "$accent" "$reset" "$accent" "$reset" "$accent" "$reset"; }
 step() { printf '%s›%s %s\n' "$accent" "$reset" "$1"; }
 success() { printf '%s✓%s %s\n' "$accent" "$reset" "$1"; }
 
