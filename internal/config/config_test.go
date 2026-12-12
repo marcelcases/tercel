@@ -8,14 +8,14 @@ import (
 
 func TestLoad(t *testing.T) {
 	home := t.TempDir()
-	if err := os.WriteFile(filepath.Join(home, FileName), []byte("service_url = \"https://api.hopty.net\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(home, FileName), []byte("service_url = \"https://te.rcel.xyz\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	config, err := Load(home)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.ServiceURL.String() != "https://api.hopty.net" {
+	if config.ServiceURL.String() != "https://te.rcel.xyz" {
 		t.Fatalf("unexpected service URL %q", config.ServiceURL)
 	}
 }

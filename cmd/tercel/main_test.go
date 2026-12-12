@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marcelcases/hopty-agent/internal/localapi"
+	"github.com/marcelcases/tercel-agent/internal/localapi"
 )
 
 func TestVersion(t *testing.T) {
@@ -29,7 +29,7 @@ func TestPrintStatusUnpaired(t *testing.T) {
 	output := captureOutput(t, func() {
 		printStatus(localapi.Status{AgentVersion: "v0.1.0-beta.1"})
 	})
-	want := "\nHopty Agent v0.1.0-beta.1 is installed.\n\nNo Hopty passkey is paired.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n\n"
+	want := "\nTercel Agent v0.1.0-beta.1 is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n\n"
 	if output != want {
 		t.Fatalf("status output = %q, want %q", output, want)
 	}
@@ -44,13 +44,13 @@ func TestPrintStatusPairedWithoutSessions(t *testing.T) {
 	})
 	assertStatusSpacing(t, output)
 	for _, field := range []string{
-		"Hopty Agent v0.1.0-beta.1 is up.",
+		"Tercel Agent v0.1.0-beta.1 is up.",
 		"No active sessions.",
-		"Go to hopty.net to access your terminal",
+		"Go to te.rcel.xyz to access your terminal",
 		"Last access         2026-07-08 19:08:22 UTC",
 		"Passkey created     2026-07-10 10:30:14 UTC",
-		"To revoke passkey, run hopty revoke",
-		"To uninstall, run hopty uninstall",
+		"To revoke passkey, run tercel revoke",
+		"To uninstall, run tercel uninstall",
 	} {
 		if !strings.Contains(output, field) {
 			t.Fatalf("status output %q does not contain %q", output, field)
@@ -64,20 +64,20 @@ func TestPrintStatusWithSession(t *testing.T) {
 	})
 	assertStatusSpacing(t, output)
 	for _, field := range []string{
-		"Hopty Agent v0.1.0-beta.1 is up.",
+		"Tercel Agent v0.1.0-beta.1 is up.",
 		"Active sessions     1",
 		"User                user@host",
 		"Connection          direct",
 		"Transport           WebRTC",
 		"Latency             5 ms",
 		"Incoming IP         203.0.113.7",
-		"To revoke passkey, run hopty revoke",
+		"To revoke passkey, run tercel revoke",
 	} {
 		if !strings.Contains(output, field) {
 			t.Fatalf("status output %q does not contain %q", output, field)
 		}
 	}
-	if strings.Contains(output, "Go to hopty.net") {
+	if strings.Contains(output, "Go to te.rcel.xyz") {
 		t.Fatal("active status should not print the no-session landing message")
 	}
 }
@@ -115,7 +115,7 @@ func TestRevokePrintsPasskeyDeletionGuidance(t *testing.T) {
 	if revokeErr != nil {
 		t.Fatal(revokeErr)
 	}
-	if output != "Passkey revoked.\nYou can now delete the saved Hopty passkey.\n" {
+	if output != "Passkey revoked.\nYou can now delete the saved Tercel passkey.\n" {
 		t.Fatalf("revoke output = %q", output)
 	}
 	if err := <-serverResult; err != nil {
@@ -131,7 +131,7 @@ func TestRevokeWithoutPasskeyIsNotMisleading(t *testing.T) {
 	if revokeErr != nil {
 		t.Fatal(revokeErr)
 	}
-	if output != "No Hopty passkey is paired.\n" {
+	if output != "No Tercel passkey is paired.\n" {
 		t.Fatalf("revoke output = %q", output)
 	}
 	if err := <-serverResult; err != nil {
@@ -163,7 +163,7 @@ func TestPairDefaultsToWaitingAndReturnsFailureOnExpiry(t *testing.T) {
 			readErr = errors.New("unexpected local API command")
 		}
 		if readErr == nil {
-			readErr = localapi.WriteResponse(connection, localapi.Response{Pairing: &localapi.Pairing{URL: "https://hopty.net/pair#token", Code: "ABCD", ExpiresAt: time.Now().Add(-time.Second).Format(time.RFC3339)}})
+			readErr = localapi.WriteResponse(connection, localapi.Response{Pairing: &localapi.Pairing{URL: "https://te.rcel.xyz/pair#token", Code: "ABCD", ExpiresAt: time.Now().Add(-time.Second).Format(time.RFC3339)}})
 		}
 		serverResult <- readErr
 	}()
@@ -175,7 +175,7 @@ func TestPairDefaultsToWaitingAndReturnsFailureOnExpiry(t *testing.T) {
 	if err := <-serverResult; err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output, "Pairing link expired. Run hopty pair to try again.") {
+	if !strings.Contains(output, "Pairing link expired. Run tercel pair to try again.") {
 		t.Fatalf("pair output = %q", output)
 	}
 }

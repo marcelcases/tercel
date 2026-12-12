@@ -10,7 +10,7 @@ import (
 )
 
 func TestParseInstallerRelease(t *testing.T) {
-	script := []byte("#!/bin/sh\nHOPTY_VERSION='v0.1.0'\nHOPTY_SHA256_AMD64='" + validTestChecksum('a') + "'\nHOPTY_SHA256_ARM64='" + validTestChecksum('b') + "'\n")
+	script := []byte("#!/bin/sh\nTERCEL_VERSION='v0.1.0'\nTERCEL_SHA256_AMD64='" + validTestChecksum('a') + "'\nTERCEL_SHA256_ARM64='" + validTestChecksum('b') + "'\n")
 	release, err := parseInstallerRelease(script)
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +27,7 @@ func TestParseInstallerReleaseRejectsHTML(t *testing.T) {
 }
 
 func TestParseInstallerReleaseRejectsPrerelease(t *testing.T) {
-	script := []byte("#!/bin/sh\nHOPTY_VERSION='v0.1.0-beta.3'\nHOPTY_SHA256_AMD64='" + validTestChecksum('a') + "'\nHOPTY_SHA256_ARM64='" + validTestChecksum('b') + "'\n")
+	script := []byte("#!/bin/sh\nTERCEL_VERSION='v0.1.0-beta.3'\nTERCEL_SHA256_AMD64='" + validTestChecksum('a') + "'\nTERCEL_SHA256_ARM64='" + validTestChecksum('b') + "'\n")
 	if _, err := parseInstallerRelease(script); err == nil {
 		t.Fatal("prerelease installer version was accepted")
 	}
@@ -36,7 +36,7 @@ func TestParseInstallerReleaseRejectsPrerelease(t *testing.T) {
 func TestUpgradeExecutesLatestInstallerWithoutPairing(t *testing.T) {
 	home := t.TempDir()
 	marker := filepath.Join(home, "upgrade-marker")
-	script := []byte("#!/bin/sh\nHOPTY_VERSION='v0.1.0'\nHOPTY_SHA256_AMD64='" + validTestChecksum('a') + "'\nHOPTY_SHA256_ARM64='" + validTestChecksum('b') + "'\nprintf '%s' \"$HOPTY_UPGRADE\" > \"$HOPTY_HOME/upgrade-marker\"\n")
+	script := []byte("#!/bin/sh\nTERCEL_VERSION='v0.1.0'\nTERCEL_SHA256_AMD64='" + validTestChecksum('a') + "'\nTERCEL_SHA256_ARM64='" + validTestChecksum('b') + "'\nprintf '%s' \"$TERCEL_UPGRADE\" > \"$TERCEL_HOME/upgrade-marker\"\n")
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != upgradeEndpointPath {
 			http.NotFound(w, r)
@@ -70,7 +70,7 @@ func TestUpgradeReportsCurrentVersion(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		_, _ = w.Write([]byte("#!/bin/sh\nHOPTY_VERSION='v0.1.0'\nHOPTY_SHA256_AMD64='" + validTestChecksum('a') + "'\nHOPTY_SHA256_ARM64='" + validTestChecksum('b') + "'\n"))
+		_, _ = w.Write([]byte("#!/bin/sh\nTERCEL_VERSION='v0.1.0'\nTERCEL_SHA256_AMD64='" + validTestChecksum('a') + "'\nTERCEL_SHA256_ARM64='" + validTestChecksum('b') + "'\n"))
 	}))
 	defer server.Close()
 	home := t.TempDir()
@@ -92,7 +92,7 @@ func TestFetchLatestInstallerUsesServiceOrigin(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		_, _ = w.Write([]byte("#!/bin/sh\nHOPTY_VERSION='v0.1.1'\nHOPTY_SHA256_AMD64='" + validTestChecksum('a') + "'\nHOPTY_SHA256_ARM64='" + validTestChecksum('b') + "'\n"))
+		_, _ = w.Write([]byte("#!/bin/sh\nTERCEL_VERSION='v0.1.1'\nTERCEL_SHA256_AMD64='" + validTestChecksum('a') + "'\nTERCEL_SHA256_ARM64='" + validTestChecksum('b') + "'\n"))
 	}))
 	defer server.Close()
 	serviceURL, err := url.Parse(server.URL)

@@ -70,7 +70,7 @@ func NewRequestID() (string, error) {
 }
 
 func Sign(privateKey ed25519.PrivateKey, nonce []byte) string {
-	message := append([]byte("hopty-agent-auth-v1\n"), nonce...)
+	message := append([]byte("tercel-agent-auth-v1\n"), nonce...)
 	return base64.RawURLEncoding.EncodeToString(ed25519.Sign(privateKey, message))
 }
 
@@ -79,7 +79,7 @@ func Verify(publicKey ed25519.PublicKey, nonce []byte, encoded string) error {
 	if err != nil || len(signature) != ed25519.SignatureSize {
 		return errors.New("invalid signature")
 	}
-	message := append([]byte("hopty-agent-auth-v1\n"), nonce...)
+	message := append([]byte("tercel-agent-auth-v1\n"), nonce...)
 	if !ed25519.Verify(publicKey, message, signature) {
 		return errors.New("invalid signature")
 	}

@@ -14,19 +14,19 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marcelcases/hopty-agent/internal/agent"
-	"github.com/marcelcases/hopty-agent/internal/localapi"
+	"github.com/marcelcases/tercel-agent/internal/agent"
+	"github.com/marcelcases/tercel-agent/internal/localapi"
 )
 
 var version = "dev"
 var errPairingExpired = errors.New("pairing link expired")
 
-const noPairedPasskeyMessage = "no Hopty passkey is paired"
+const noPairedPasskeyMessage = "no Tercel passkey is paired"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		if !errors.Is(err, errPairingExpired) {
-			fmt.Fprintln(os.Stderr, "hopty:", err)
+			fmt.Fprintln(os.Stderr, "tercel:", err)
 		}
 		os.Exit(1)
 	}
@@ -44,7 +44,7 @@ func run(args []string) error {
 	command := args[0]
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
-	home := flags.String("home", defaultHome(), "Hopty state directory")
+	home := flags.String("home", defaultHome(), "Tercel state directory")
 	cancel := flags.Bool("cancel", false, "cancel the pending pairing request")
 	wait := flags.Bool("wait", false, "wait for browser pairing to complete (default for pair)")
 	if err := flags.Parse(args[1:]); err != nil {
@@ -149,7 +149,7 @@ func pair(home string, wait bool) error {
 		fmt.Printf("\r\033[KWaiting for browser pairing · expires in %02d:%02d", int(remaining.Minutes()), int(remaining.Seconds())%60)
 		time.Sleep(time.Second)
 	}
-	fmt.Print("\r\033[KPairing link expired. Run hopty pair to try again.\n")
+	fmt.Print("\r\033[KPairing link expired. Run tercel pair to try again.\n")
 	return errPairingExpired
 }
 
@@ -175,14 +175,14 @@ func revoke(home string) error {
 	response, err := request(home, "revoke", true)
 	if err != nil {
 		if err.Error() == noPairedPasskeyMessage {
-			fmt.Println("No Hopty passkey is paired.")
+			fmt.Println("No Tercel passkey is paired.")
 			return nil
 		}
 		return err
 	}
 	_ = response
 	fmt.Println("Passkey revoked.")
-	fmt.Println("You can now delete the saved Hopty passkey.")
+	fmt.Println("You can now delete the saved Tercel passkey.")
 	return nil
 }
 
@@ -194,14 +194,14 @@ func printStatus(status localapi.Status) {
 		versionText = "unknown"
 	}
 	if !status.Paired {
-		fmt.Printf("Hopty Agent v%s is installed.\n\nNo Hopty passkey is paired.\n\nTo create a passkey, run hopty pair\nTo upgrade, run hopty upgrade\nTo uninstall, run hopty uninstall\n", versionText)
+		fmt.Printf("Tercel Agent v%s is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n", versionText)
 		return
 	}
-	fmt.Printf("Hopty Agent v%s is up.\n\n", versionText)
+	fmt.Printf("Tercel Agent v%s is up.\n\n", versionText)
 	if len(status.Sessions) == 0 {
-		fmt.Print("No active sessions.\n\nGo to hopty.net to access your terminal\n\n")
+		fmt.Print("No active sessions.\n\nGo to te.rcel.xyz to access your terminal\n\n")
 		printStatusTimes(status)
-		fmt.Print("\nTo upgrade, run hopty upgrade\nTo revoke passkey, run hopty revoke\nTo uninstall, run hopty uninstall\n")
+		fmt.Print("\nTo upgrade, run tercel upgrade\nTo revoke passkey, run tercel revoke\nTo uninstall, run tercel uninstall\n")
 		return
 	}
 	fmt.Printf("Active sessions     %d\n\n", len(status.Sessions))
@@ -212,7 +212,7 @@ func printStatus(status localapi.Status) {
 	}
 	fmt.Printf("User                %s\nConnection          %s\nTransport           %s\nLatency             %s\nIncoming IP         %s\n", valueOr(session.User, "unknown"), valueOr(session.Connection, "unknown"), valueOr(session.Transport, "unknown"), latency, valueOr(session.IncomingIP, "unknown"))
 	printStatusTimes(status)
-	fmt.Print("\nTo upgrade, run hopty upgrade\nTo revoke passkey, run hopty revoke\nTo uninstall, run hopty uninstall\n")
+	fmt.Print("\nTo upgrade, run tercel upgrade\nTo revoke passkey, run tercel revoke\nTo uninstall, run tercel uninstall\n")
 }
 
 func summarizeSessions(sessions []localapi.SessionStatus) localapi.SessionStatus {
@@ -260,8 +260,8 @@ func formatTime(value *time.Time) string {
 	return value.UTC().Format("2006-01-02 15:04:05 UTC")
 }
 
-const managedShellBlock = "# Hopty\n. \"$HOME/.local/bin/env\"\nexport PATH=\"$HOME/.local/bin:$PATH\"\n# End Hopty\n"
-const managedEnvFile = "# Hopty-managed local environment.\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
+const managedShellBlock = "# Tercel\n. \"$HOME/.local/bin/env\"\nexport PATH=\"$HOME/.local/bin:$PATH\"\n# End Tercel\n"
+const managedEnvFile = "# Tercel-managed local environment.\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
 
 func uninstall(home string) error {
 	if _, err := request(home, "revoke", true); err != nil && !strings.Contains(err.Error(), "agent is not running") && !strings.Contains(err.Error(), noPairedPasskeyMessage) {
@@ -275,12 +275,12 @@ func uninstall(home string) error {
 		return err
 	}
 	localBin := filepath.Join(userHome, ".local", "bin")
-	hoptyLink := filepath.Join(localBin, "hopty")
-	if target, readErr := os.Readlink(hoptyLink); readErr == nil {
-		resolvedTarget, _ := filepath.EvalSymlinks(filepath.Join(filepath.Dir(hoptyLink), target))
+	tercelLink := filepath.Join(localBin, "tercel")
+	if target, readErr := os.Readlink(tercelLink); readErr == nil {
+		resolvedTarget, _ := filepath.EvalSymlinks(filepath.Join(filepath.Dir(tercelLink), target))
 		resolvedHome, _ := filepath.EvalSymlinks(home)
-		if resolvedTarget == filepath.Join(resolvedHome, "bin", "hopty") {
-			if err := os.Remove(hoptyLink); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if resolvedTarget == filepath.Join(resolvedHome, "bin", "tercel") {
+			if err := os.Remove(tercelLink); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
 		}
@@ -299,23 +299,23 @@ func uninstall(home string) error {
 	if err := os.RemoveAll(home); err != nil {
 		return err
 	}
-	fmt.Println("Hopty Agent uninstalled successfully.")
-	fmt.Println("If you saved a Hopty passkey, you can delete it now.")
+	fmt.Println("Tercel Agent uninstalled successfully.")
+	fmt.Println("If you saved a Tercel passkey, you can delete it now.")
 	return nil
 }
 
 func stopUserService(home string) error {
 	if _, err := exec.LookPath("systemctl"); err == nil {
-		commandPath := filepath.Join(home, "bin", "hopty")
-		unitPath, showErr := exec.Command("systemctl", "--user", "show", "hopty.service", "-p", "ExecStart", "--value").Output()
+		commandPath := filepath.Join(home, "bin", "tercel")
+		unitPath, showErr := exec.Command("systemctl", "--user", "show", "tercel.service", "-p", "ExecStart", "--value").Output()
 		if showErr == nil && strings.Contains(string(unitPath), commandPath) {
-			status := exec.Command("systemctl", "--user", "is-active", "--quiet", "hopty.service").Run()
+			status := exec.Command("systemctl", "--user", "is-active", "--quiet", "tercel.service").Run()
 			if status == nil {
-				if err := exec.Command("systemctl", "--user", "disable", "--now", "hopty.service").Run(); err != nil {
-					return fmt.Errorf("could not stop hopty.service: %w", err)
+				if err := exec.Command("systemctl", "--user", "disable", "--now", "tercel.service").Run(); err != nil {
+					return fmt.Errorf("could not stop tercel.service: %w", err)
 				}
 			} else {
-				_ = exec.Command("systemctl", "--user", "disable", "hopty.service").Run()
+				_ = exec.Command("systemctl", "--user", "disable", "tercel.service").Run()
 			}
 			_ = exec.Command("systemctl", "--user", "daemon-reload").Run()
 		}
@@ -328,7 +328,7 @@ func stopAgentProcesses(home string) error {
 	if err != nil {
 		return nil
 	}
-	commandPath := filepath.Join(home, "bin", "hopty")
+	commandPath := filepath.Join(home, "bin", "tercel")
 	for _, entry := range entries {
 		pid, parseErr := strconv.Atoi(entry.Name())
 		if parseErr != nil || pid == os.Getpid() {
@@ -347,7 +347,7 @@ func stopAgentProcesses(home string) error {
 			continue
 		}
 		if err := syscall.Kill(pid, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
-			return fmt.Errorf("could not stop hopty agent: %w", err)
+			return fmt.Errorf("could not stop tercel agent: %w", err)
 		}
 		deadline := time.Now().Add(2 * time.Second)
 		for time.Now().Before(deadline) {
@@ -385,7 +385,7 @@ func removeShellBlock(path string) error {
 func defaultHome() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return ".hopty"
+		return ".tercel"
 	}
-	return filepath.Join(home, ".hopty")
+	return filepath.Join(home, ".tercel")
 }

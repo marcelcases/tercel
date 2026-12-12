@@ -1,4 +1,4 @@
-IMAGE := hopty-dev
+IMAGE := tercel-dev
 
 .PHONY: dev test build
 

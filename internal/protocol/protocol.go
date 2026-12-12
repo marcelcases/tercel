@@ -1,4 +1,4 @@
-// Package protocol implements Hopty protocol version 1 codecs.
+// Package protocol implements Tercel protocol version 1 codecs.
 package protocol
 
 import (

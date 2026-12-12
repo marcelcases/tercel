@@ -13,12 +13,12 @@ import (
 	"time"
 
 	"github.com/creack/pty"
-	"github.com/marcelcases/hopty-agent/internal/control"
+	"github.com/marcelcases/tercel-agent/internal/control"
 	"github.com/pion/webrtc/v4"
 )
 
 const (
-	label          = "hopty.terminal.v1"
+	label          = "tercel.terminal.v1"
 	maxFrame       = 64 << 10
 	maxOutputFrame = 16 << 10 // Stay below browser/Pion SCTP message-size boundaries.
 	minICEPort     = 55000
@@ -249,7 +249,7 @@ func terminalEnvironment(environment []string) []string {
 		}
 		filtered = append(filtered, variable)
 	}
-	return append(filtered, "TERM=xterm-ghostty", "COLORTERM=truecolor", "TERM_PROGRAM=hopty")
+	return append(filtered, "TERM=xterm-ghostty", "COLORTERM=truecolor", "TERM_PROGRAM=tercel")
 }
 
 func (t *session) startHeartbeat() {

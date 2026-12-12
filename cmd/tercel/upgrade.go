@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marcelcases/hopty-agent/internal/config"
+	"github.com/marcelcases/tercel-agent/internal/config"
 )
 
 const (
@@ -34,7 +34,7 @@ func upgrade(home string) error {
 
 func upgradeWithClient(home string, client *http.Client) error {
 	if runtime.GOOS != "linux" {
-		return errors.New("Hopty upgrades are supported on Linux only")
+		return errors.New("Tercel upgrades are supported on Linux only")
 	}
 	loaded, err := config.Load(home)
 	if err != nil {
@@ -45,13 +45,13 @@ func upgradeWithClient(home string, client *http.Client) error {
 		return err
 	}
 	if versionsMatch(version, release.Version) {
-		fmt.Printf("Hopty Agent %s is already up to date.\n", displayVersion(release.Version))
+		fmt.Printf("Tercel Agent %s is already up to date.\n", displayVersion(release.Version))
 		return nil
 	}
 	if err := os.MkdirAll(filepath.Join(home, "tmp"), 0o700); err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(filepath.Join(home, "tmp"), "hopty-upgrade-*.sh")
+	file, err := os.CreateTemp(filepath.Join(home, "tmp"), "tercel-upgrade-*.sh")
 	if err != nil {
 		return err
 	}
@@ -69,7 +69,7 @@ func upgradeWithClient(home string, client *http.Client) error {
 		return err
 	}
 
-	fmt.Printf("Upgrading Hopty Agent from %s to %s...\n", displayVersion(version), displayVersion(release.Version))
+	fmt.Printf("Upgrading Tercel Agent from %s to %s...\n", displayVersion(version), displayVersion(release.Version))
 	command := exec.Command("/bin/sh", scriptPath)
 	command.Env = upgradeEnvironment(home)
 	command.Stdin = os.Stdin
@@ -129,15 +129,15 @@ func parseInstallerRelease(script []byte) (agentRelease, error) {
 	if !strings.HasPrefix(string(script), "#!/bin/sh\n") {
 		return agentRelease{}, errors.New("latest agent installer is invalid")
 	}
-	versionValue, err := installerValue(script, "HOPTY_VERSION")
+	versionValue, err := installerValue(script, "TERCEL_VERSION")
 	if err != nil || !validAgentVersion(versionValue) {
 		return agentRelease{}, errors.New("latest agent installer has an invalid version")
 	}
-	amd64, err := installerValue(script, "HOPTY_SHA256_AMD64")
+	amd64, err := installerValue(script, "TERCEL_SHA256_AMD64")
 	if err != nil || !validChecksum(amd64) {
 		return agentRelease{}, errors.New("latest agent installer has an invalid amd64 checksum")
 	}
-	arm64, err := installerValue(script, "HOPTY_SHA256_ARM64")
+	arm64, err := installerValue(script, "TERCEL_SHA256_ARM64")
 	if err != nil || !validChecksum(arm64) {
 		return agentRelease{}, errors.New("latest agent installer has an invalid arm64 checksum")
 	}
@@ -195,12 +195,12 @@ func validChecksum(value string) bool {
 func upgradeEnvironment(home string) []string {
 	environment := make([]string, 0, len(os.Environ())+2)
 	for _, value := range os.Environ() {
-		if strings.HasPrefix(value, "HOPTY_HOME=") || strings.HasPrefix(value, "HOPTY_UPGRADE=") {
+		if strings.HasPrefix(value, "TERCEL_HOME=") || strings.HasPrefix(value, "TERCEL_UPGRADE=") {
 			continue
 		}
 		environment = append(environment, value)
 	}
-	environment = append(environment, "HOPTY_HOME="+home, "HOPTY_UPGRADE=1")
+	environment = append(environment, "TERCEL_HOME="+home, "TERCEL_UPGRADE=1")
 	return environment
 }
 

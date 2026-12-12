@@ -13,10 +13,10 @@ RUN go vet ./... && go test ./... && sh -n install/install.sh
 FROM base AS build
 ARG VERSION=dev
 ARG GOARCH=amd64
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=${GOARCH} go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/hopty ./cmd/hopty
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${GOARCH} go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/tercel ./cmd/tercel
 
 FROM scratch AS artifact
-COPY --from=build /out/hopty /hopty
+COPY --from=build /out/tercel /tercel
 
 FROM base AS dev
 CMD ["sh"]

@@ -1,8 +1,8 @@
-# Hopty protocol v1
+# Tercel protocol v1
 
 ## Status
 
-Protocol version 1 is the public protocol between Hopty agents, browsers, and the hosted control plane. It is intentionally small. It carries control and WebRTC signaling only; terminal content never transits, persists in, or is logged by the control plane.
+Protocol version 1 is the public protocol between Tercel agents, browsers, and the hosted control plane. It is intentionally small. It carries control and WebRTC signaling only; terminal content never transits, persists in, or is logged by the control plane.
 
 A peer that does not support version `1` must fail closed with `unsupported_version` and an actionable upgrade message.
 
@@ -98,7 +98,7 @@ The agent owns an Ed25519 identity key generated locally. Its public key identif
 }
 ```
 
-4. The agent signs the ASCII bytes `hopty-agent-auth-v1\n` followed by the raw nonce and returns `agent.prove`:
+4. The agent signs the ASCII bytes `tercel-agent-auth-v1\n` followed by the raw nonce and returns `agent.prove`:
 
 ```json
 {
@@ -147,7 +147,7 @@ The agent sends:
 }
 ```
 
-`username` and `hostname` are obtained locally by the agent and sent only after its control connection has authenticated. The service uses them to label a newly registered passkey as `username@hostname`; pairing-page input never controls that label. Older agents may send an empty payload and retain the `Hopty` fallback label.
+`username` and `hostname` are obtained locally by the agent and sent only after its control connection has authenticated. The service uses them to label a newly registered passkey as `username@hostname`; pairing-page input never controls that label. Older agents may send an empty payload and retain the `Tercel` fallback label.
 
 The service cancels any pending request for that agent, creates one request, and returns raw material exactly once:
 
@@ -157,7 +157,7 @@ The service cancels any pending request for that agent, creates one request, and
   "type": "pairing.created",
   "request_id": "...",
   "payload": {
-    "pairing_url": "https://hopty.net/pair#base64url-32-byte-token",
+    "pairing_url": "https://te.rcel.xyz/pair#base64url-32-byte-token",
     "verification_code": "X97C",
     "expires_at": "2026-01-01T00:00:00Z"
   }
@@ -340,7 +340,7 @@ After the DataChannel opens, the browser sends a bounded signaling status messag
 {"type":"status","data":{"connection":"direct|relayed","transport":"WebRTC|TURN","latency_ms":5}}
 ```
 
-The service stores only these control-plane fields for `hopty status`; it never stores or forwards terminal DataChannel bytes.
+The service stores only these control-plane fields for `tercel status`; it never stores or forwards terminal DataChannel bytes.
 
 ### Closure and resynchronization
 
@@ -390,7 +390,7 @@ The service returns:
 
 ## Direct terminal DataChannel
 
-The browser and agent negotiate one reliable, ordered WebRTC DataChannel named `hopty.terminal.v1`. Its frames are binary and never sent to the control plane.
+The browser and agent negotiate one reliable, ordered WebRTC DataChannel named `tercel.terminal.v1`. Its frames are binary and never sent to the control plane.
 
 | Byte 0 | Direction | Remaining bytes | Validation |
 |---|---|---|---|

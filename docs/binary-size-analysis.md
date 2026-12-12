@@ -12,7 +12,7 @@ This document records size-reduction options for the `v0.1.0` Linux agent binari
 CGO_ENABLED=0 GOOS=linux GOARCH=<arch> \
   go build -trimpath \
   -ldflags="-s -w -X main.version=<version>" \
-  -o /out/hopty ./cmd/hopty
+  -o /out/tercel ./cmd/tercel
 ```
 
 The binaries are statically linked and stripped. `-s -w` already removes the normal symbol and DWARF data. The current `v0.1.0` sizes are:
@@ -38,7 +38,7 @@ The amd64 ELF sections are approximately:
 - `.gopclntab`: 3.03 MiB
 - Other file-backed data and metadata: approximately 0.4 MiB
 
-`.gopclntab` is Go runtime metadata used for stack traces and runtime function lookup. It should not be removed with post-link hacks. The binary also includes the Pion WebRTC dependency closure: ICE, DTLS, SCTP, SRTP, SDP, RTP, crypto, and related runtime code. Hopty uses only WebRTC DataChannels, but Pion's general WebRTC API includes media codec paths.
+`.gopclntab` is Go runtime metadata used for stack traces and runtime function lookup. It should not be removed with post-link hacks. The binary also includes the Pion WebRTC dependency closure: ICE, DTLS, SCTP, SRTP, SDP, RTP, crypto, and related runtime code. Tercel uses only WebRTC DataChannels, but Pion's general WebRTC API includes media codec paths.
 
 The application-specific code and `creack/pty` are small. Replacing those dependencies will not produce a meaningful reduction.
 

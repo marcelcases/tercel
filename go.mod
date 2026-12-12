@@ -1,4 +1,4 @@
-module github.com/marcelcases/hopty-agent
+module github.com/marcelcases/tercel-agent
 
 go 1.25.5
 

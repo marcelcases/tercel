@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marcelcases/hopty-agent/internal/config"
-	"github.com/marcelcases/hopty-agent/internal/control"
-	"github.com/marcelcases/hopty-agent/internal/identity"
-	"github.com/marcelcases/hopty-agent/internal/localapi"
-	"github.com/marcelcases/hopty-agent/internal/terminal"
+	"github.com/marcelcases/tercel-agent/internal/config"
+	"github.com/marcelcases/tercel-agent/internal/control"
+	"github.com/marcelcases/tercel-agent/internal/identity"
+	"github.com/marcelcases/tercel-agent/internal/localapi"
+	"github.com/marcelcases/tercel-agent/internal/terminal"
 )
 
 type Daemon struct {
@@ -201,7 +201,7 @@ func (d *Daemon) revoke() string {
 	paired := d.paired
 	d.stateMu.RUnlock()
 	if !paired {
-		return "no Hopty passkey is paired"
+		return "no Tercel passkey is paired"
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	err := control.RevokeCredential(ctx, connection)

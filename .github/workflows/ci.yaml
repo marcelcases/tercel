@@ -41,11 +41,11 @@ jobs:
           outputs: type=local,dest=dist
       - name: Name and checksum binary
         run: |
-          mv dist/hopty dist/hopty_linux_${{ matrix.arch }}
-          sha256sum dist/hopty_linux_${{ matrix.arch }} > dist/hopty_linux_${{ matrix.arch }}.sha256
+          mv dist/tercel dist/tercel_linux_${{ matrix.arch }}
+          sha256sum dist/tercel_linux_${{ matrix.arch }} > dist/tercel_linux_${{ matrix.arch }}.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: hopty-agent-${{ matrix.arch }}
+          name: tercel-agent-${{ matrix.arch }}
           path: dist/
 
   publish-release:
@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: hopty-agent-*
+          pattern: tercel-agent-*
           path: dist
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
@@ -66,11 +66,11 @@ jobs:
           generate_release_notes: true
       - name: Refresh staging Pages deployment
         env:
-          HOPTY_PAGES_STAGING_DEPLOY_HOOK: ${{ secrets.HOPTY_PAGES_STAGING_DEPLOY_HOOK }}
+          TERCEL_PAGES_STAGING_DEPLOY_HOOK: ${{ secrets.TERCEL_PAGES_STAGING_DEPLOY_HOOK }}
         run: |
-          if [ -z "$HOPTY_PAGES_STAGING_DEPLOY_HOOK" ]; then
+          if [ -z "$TERCEL_PAGES_STAGING_DEPLOY_HOOK" ]; then
             echo "staging Pages deploy hook is not configured; skipping refresh"
           else
-            curl --fail --silent --show-error --retry 3 --request POST "$HOPTY_PAGES_STAGING_DEPLOY_HOOK" --output /dev/null
+            curl --fail --silent --show-error --retry 3 --request POST "$TERCEL_PAGES_STAGING_DEPLOY_HOOK" --output /dev/null
             echo "staging Pages refresh requested"
           fi
