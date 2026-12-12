@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marcelcases/tercel-agent/internal/config"
-	"github.com/marcelcases/tercel-agent/internal/control"
-	"github.com/marcelcases/tercel-agent/internal/identity"
-	"github.com/marcelcases/tercel-agent/internal/localapi"
-	"github.com/marcelcases/tercel-agent/internal/terminal"
+	"github.com/marcelcases/tercel/internal/config"
+	"github.com/marcelcases/tercel/internal/control"
+	"github.com/marcelcases/tercel/internal/identity"
+	"github.com/marcelcases/tercel/internal/localapi"
+	"github.com/marcelcases/tercel/internal/terminal"
 )
 
 type Daemon struct {

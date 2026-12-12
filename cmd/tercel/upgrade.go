@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marcelcases/tercel-agent/internal/config"
+	"github.com/marcelcases/tercel/internal/config"
 )
 
 const (
@@ -45,7 +45,7 @@ func upgradeWithClient(home string, client *http.Client) error {
 		return err
 	}
 	if versionsMatch(version, release.Version) {
-		fmt.Printf("Tercel Agent %s is already up to date.\n", displayVersion(release.Version))
+		fmt.Printf("Tercel %s is already up to date.\n", displayVersion(release.Version))
 		return nil
 	}
 	if err := os.MkdirAll(filepath.Join(home, "tmp"), 0o700); err != nil {
@@ -69,7 +69,7 @@ func upgradeWithClient(home string, client *http.Client) error {
 		return err
 	}
 
-	fmt.Printf("Upgrading Tercel Agent from %s to %s...\n", displayVersion(version), displayVersion(release.Version))
+	fmt.Printf("Upgrading Tercel from %s to %s...\n", displayVersion(version), displayVersion(release.Version))
 	command := exec.Command("/bin/sh", scriptPath)
 	command.Env = upgradeEnvironment(home)
 	command.Stdin = os.Stdin

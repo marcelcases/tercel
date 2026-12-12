@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marcelcases/tercel-agent/internal/localapi"
+	"github.com/marcelcases/tercel/internal/localapi"
 )
 
 func TestVersion(t *testing.T) {
@@ -29,7 +29,7 @@ func TestPrintStatusUnpaired(t *testing.T) {
 	output := captureOutput(t, func() {
 		printStatus(localapi.Status{AgentVersion: "v0.1.0-beta.1"})
 	})
-	want := "\nTercel Agent v0.1.0-beta.1 is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n\n"
+	want := "\nTercel v0.1.0-beta.1 is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n\n"
 	if output != want {
 		t.Fatalf("status output = %q, want %q", output, want)
 	}
@@ -44,7 +44,7 @@ func TestPrintStatusPairedWithoutSessions(t *testing.T) {
 	})
 	assertStatusSpacing(t, output)
 	for _, field := range []string{
-		"Tercel Agent v0.1.0-beta.1 is up.",
+		"Tercel v0.1.0-beta.1 is up.",
 		"No active sessions.",
 		"Go to te.rcel.xyz to access your terminal",
 		"Last access         2026-07-08 19:08:22 UTC",
@@ -64,7 +64,7 @@ func TestPrintStatusWithSession(t *testing.T) {
 	})
 	assertStatusSpacing(t, output)
 	for _, field := range []string{
-		"Tercel Agent v0.1.0-beta.1 is up.",
+		"Tercel v0.1.0-beta.1 is up.",
 		"Active sessions     1",
 		"User                user@host",
 		"Connection          direct",

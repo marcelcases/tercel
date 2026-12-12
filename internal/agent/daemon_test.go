@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marcelcases/tercel-agent/internal/localapi"
+	"github.com/marcelcases/tercel/internal/localapi"
 )
 
 func TestDaemonStatusAndLock(t *testing.T) {

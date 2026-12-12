@@ -2,7 +2,7 @@
 
 ## Status
 
-Protocol version 1 is the public protocol between Tercel agents, browsers, and the hosted control plane. It is intentionally small. It carries control and WebRTC signaling only; terminal content never transits, persists in, or is logged by the control plane.
+Protocol version 1 is the public protocol between Tercel clients, browsers, and the hosted control plane. It is intentionally small. It carries control and WebRTC signaling only; terminal content never transits, persists in, or is logged by the control plane.
 
 A peer that does not support version `1` must fail closed with `unsupported_version` and an actionable upgrade message.
 

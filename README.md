@@ -1,4 +1,4 @@
-# Tercel agent
+# Tercel
 
 The public Linux agent for Tercel browser terminals.
 

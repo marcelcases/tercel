@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/creack/pty"
-	"github.com/marcelcases/tercel-agent/internal/control"
+	"github.com/marcelcases/tercel/internal/control"
 	"github.com/pion/webrtc/v4"
 )
 

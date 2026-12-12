@@ -1,4 +1,4 @@
-module github.com/marcelcases/tercel-agent
+module github.com/marcelcases/tercel
 
 go 1.25.5
 

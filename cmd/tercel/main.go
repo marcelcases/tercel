@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marcelcases/tercel-agent/internal/agent"
-	"github.com/marcelcases/tercel-agent/internal/localapi"
+	"github.com/marcelcases/tercel/internal/agent"
+	"github.com/marcelcases/tercel/internal/localapi"
 )
 
 var version = "dev"
@@ -194,10 +194,10 @@ func printStatus(status localapi.Status) {
 		versionText = "unknown"
 	}
 	if !status.Paired {
-		fmt.Printf("Tercel Agent v%s is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n", versionText)
+		fmt.Printf("Tercel v%s is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n", versionText)
 		return
 	}
-	fmt.Printf("Tercel Agent v%s is up.\n\n", versionText)
+	fmt.Printf("Tercel v%s is up.\n\n", versionText)
 	if len(status.Sessions) == 0 {
 		fmt.Print("No active sessions.\n\nGo to te.rcel.xyz to access your terminal\n\n")
 		printStatusTimes(status)
@@ -299,7 +299,7 @@ func uninstall(home string) error {
 	if err := os.RemoveAll(home); err != nil {
 		return err
 	}
-	fmt.Println("Tercel Agent uninstalled successfully.")
+	fmt.Println("Tercel uninstalled successfully.")
 	fmt.Println("If you saved a Tercel passkey, you can delete it now.")
 	return nil
 }

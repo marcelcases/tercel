@@ -5,7 +5,7 @@ import (
 	"os/user"
 	"strings"
 
-	"github.com/marcelcases/tercel-agent/internal/control"
+	"github.com/marcelcases/tercel/internal/control"
 )
 
 func pairingIdentity() control.PairingCreate {

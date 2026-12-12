@@ -40,7 +40,7 @@ for profile in "$HOME/.profile" "$HOME/.bashrc"; do
   fi
 done
 
-base_url=${TERCEL_RELEASE_BASE_URL:-https://github.com/marcelcases/tercel-agent/releases/download/$TERCEL_VERSION}
+base_url=${TERCEL_RELEASE_BASE_URL:-https://github.com/marcelcases/tercel/releases/download/$TERCEL_VERSION}
 asset=tercel_linux_$arch
 work=$(mktemp -d "$home/tmp/tercel.XXXXXX")
 trap 'rm -rf "$work" "$home/tmp"' EXIT HUP INT TERM
@@ -73,7 +73,7 @@ printf '  Waiting for the local agent to start\n'
 mkdir -p "$HOME/.config/systemd/user"
 cat >"$HOME/.config/systemd/user/tercel.service" <<EOF
 [Unit]
-Description=Tercel agent
+Description=Tercel
 [Service]
 ExecStart=$bin_dir/tercel agent
 Restart=on-failure
@@ -110,7 +110,7 @@ while :; do
   [ -n "$status" ] && break
   attempt=$((attempt + 1))
   if [ "$attempt" -ge 35 ]; then
-    echo "Tercel agent did not start within 35 seconds" >&2
+    echo "Tercel did not start within 35 seconds" >&2
     [ -s "$home/agent.log" ] && tail -n 20 "$home/agent.log" >&2 || true
     exit 1
   fi
