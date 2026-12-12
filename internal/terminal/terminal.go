@@ -18,14 +18,17 @@ import (
 )
 
 const (
-	label          = "tercel.terminal.v1"
-	maxFrame       = 64 << 10
-	maxOutputFrame = 16 << 10 // Stay below browser/Pion SCTP message-size boundaries.
-	minICEPort     = 55000
-	maxICEPort     = 55099
-	recoveryWindow = 60 * time.Second
-	heartbeatEvery = 15 * time.Second
-	heartbeatFrame = 4
+	label           = "tercel.terminal.v1"
+	maxFrame        = 64 << 10
+	maxOutputFrame  = 16 << 10 // Stay below browser/Pion SCTP message-size boundaries.
+	outputHighWater = 256 << 10
+	outputLowWater  = 64 << 10
+	outputDrainTime = 2 * time.Second
+	minICEPort      = 55000
+	maxICEPort      = 55099
+	recoveryWindow  = 60 * time.Second
+	heartbeatEvery  = 15 * time.Second
+	heartbeatFrame  = 4
 )
 
 type Manager struct {
@@ -47,6 +50,8 @@ type session struct {
 	closeOnce       sync.Once
 	recovery        *time.Timer
 	heartbeatStop   chan struct{}
+	outputReady     chan struct{}
+	outputStopped   chan struct{}
 	answerSent      bool
 	localCandidates []webrtc.ICECandidateInit
 }
@@ -215,6 +220,16 @@ func (t *session) setDataChannel(dc *webrtc.DataChannel) error {
 		return errors.New("unavailable")
 	}
 	t.dc = dc
+	ready := make(chan struct{}, 1)
+	t.outputReady = ready
+	t.outputStopped = make(chan struct{})
+	dc.SetBufferedAmountLowThreshold(outputLowWater)
+	dc.OnBufferedAmountLow(func() {
+		select {
+		case ready <- struct{}{}:
+		default:
+		}
+	})
 	return nil
 }
 func (t *session) startPTY() error {
@@ -237,8 +252,16 @@ func (t *session) startPTY() error {
 	if err != nil {
 		return err
 	}
-	go t.copyOutput(ptmx)
-	go func() { _ = cmd.Wait(); t.close("shell_exit") }()
+	outputDone := make(chan struct{})
+	go func() {
+		defer close(outputDone)
+		t.copyOutput(ptmx)
+	}()
+	go func() {
+		_ = cmd.Wait()
+		t.drainOutput(outputDone)
+		t.close("shell_exit")
+	}()
 	return nil
 }
 func terminalEnvironment(environment []string) []string {
@@ -289,22 +312,72 @@ func (t *session) startHeartbeat() {
 }
 
 func (t *session) copyOutput(ptmx *os.File) {
-	buffer := make([]byte, maxOutputFrame-1)
-	for {
-		n, err := ptmx.Read(buffer)
-		if n > 0 {
-			t.mu.Lock()
-			dc, closed := t.dc, t.closed
-			t.mu.Unlock()
-			if !closed && dc != nil {
-				_ = dc.Send(append([]byte{1}, buffer[:n]...))
-			}
+	t.mu.Lock()
+	dc, ready, stopped := t.dc, t.outputReady, t.outputStopped
+	t.mu.Unlock()
+	if dc == nil {
+		return
+	}
+	frame := make([]byte, maxOutputFrame)
+	frame[0] = 1
+	for waitForOutput(dc.BufferedAmount, ready, stopped) {
+		n, err := ptmx.Read(frame[1:])
+		// Pion copies the payload into SCTP chunks before Send returns.
+		if n > 0 && dc.Send(frame[:n+1]) != nil {
+			t.close("channel_closed")
+			return
 		}
 		if err != nil {
 			return
 		}
 	}
 }
+
+func waitForOutput(buffered func() uint64, ready, stopped <-chan struct{}) bool {
+	select {
+	case <-stopped:
+		return false
+	default:
+	}
+	if buffered() < outputHighWater {
+		return true
+	}
+	return waitForBufferedAmount(buffered, outputLowWater, ready, stopped, nil)
+}
+
+func waitForBufferedAmount(buffered func() uint64, limit uint64, ready, stopped <-chan struct{}, deadline <-chan time.Time) bool {
+	for buffered() > limit {
+		select {
+		case <-stopped:
+			return false
+		case <-deadline:
+			return false
+		case <-ready:
+		}
+	}
+	return true
+}
+
+func (t *session) drainOutput(done <-chan struct{}) {
+	t.mu.Lock()
+	dc, ready, stopped := t.dc, t.outputReady, t.outputStopped
+	t.mu.Unlock()
+	if dc == nil {
+		return
+	}
+	timer := time.NewTimer(outputDrainTime)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-stopped:
+		return
+	case <-timer.C:
+		return
+	}
+	dc.SetBufferedAmountLowThreshold(0)
+	waitForBufferedAmount(dc.BufferedAmount, 0, ready, stopped, timer.C)
+}
+
 func (t *session) message(message webrtc.DataChannelMessage) {
 	if message.IsString || len(message.Data) == 0 || len(message.Data) > maxFrame {
 		t.close("invalid_frame")
@@ -365,6 +438,9 @@ func (t *session) close(reason string) {
 	t.closeOnce.Do(func() {
 		t.mu.Lock()
 		t.closed = true
+		if t.outputStopped != nil {
+			close(t.outputStopped)
+		}
 		if t.recovery != nil {
 			t.recovery.Stop()
 		}
