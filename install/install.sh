@@ -13,7 +13,7 @@ if [ -t 1 ]; then
 else
   accent= reset=
 fi
-heading() { printf '\n%s╭─%s\n%s|  Tercel%s\n%s|  One hop to your shell.%s\n%s╰─%s\n' "$accent" "$reset" "$accent" "$reset" "$accent" "$reset" "$accent" "$reset"; }
+heading() { printf '\n%s╭─%s\n%s|  Tercel%s\n%s|  A terminal in your browser%s\n%s╰─%s\n' "$accent" "$reset" "$accent" "$reset" "$accent" "$reset" "$accent" "$reset"; }
 step() { printf '%s›%s %s\n' "$accent" "$reset" "$1"; }
 success() { printf '%s✓%s %s\n' "$accent" "$reset" "$1"; }
 
@@ -133,6 +133,6 @@ fi
 printf '\n%sTercel is ready.%s\n\n' "$accent" "$reset"
 printf 'Go to %shttps://te.rcel.xyz%s and open a new shell.\n\n' "$accent" "$reset"
 printf 'Optional: keep the agent running after logout with:\n  sudo loginctl enable-linger %s\n\n' "$(id -un)"
-printf 'To upgrade agent, run: %stercel upgrade%s\n' "$accent" "$reset"
+printf 'To update Tercel, run: %stercel update%s\n' "$accent" "$reset"
 printf 'To revoke passkey, run: %stercel revoke%s\n' "$accent" "$reset"
 printf 'To uninstall, run: %stercel uninstall%s\n\n' "$accent" "$reset"

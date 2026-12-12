@@ -14,13 +14,20 @@ import (
 )
 
 func TestVersion(t *testing.T) {
-	if err := run([]string{"--version"}); err != nil {
-		t.Fatal(err)
+	for _, command := range []string{"version", "--version"} {
+		output := captureOutput(t, func() {
+			if err := run([]string{command}); err != nil {
+				t.Fatal(err)
+			}
+		})
+		if output != version+"\n" {
+			t.Fatalf("%s: %q, want %q", command, output, version)
+		}
 	}
 }
 
 func TestRejectsCommand(t *testing.T) {
-	if err := run([]string{"pair"}); err == nil {
+	if err := run([]string{"unknown-command"}); err == nil {
 		t.Fatal("run accepted an unavailable command")
 	}
 }
@@ -29,7 +36,7 @@ func TestPrintStatusUnpaired(t *testing.T) {
 	output := captureOutput(t, func() {
 		printStatus(localapi.Status{AgentVersion: "v0.1.0-beta.1"})
 	})
-	want := "\nTercel v0.1.0-beta.1 is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n\n"
+	want := "\nTercel v0.1.0-beta.1 is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo update, run tercel update\nTo uninstall, run tercel uninstall\n\n"
 	if output != want {
 		t.Fatalf("status output = %q, want %q", output, want)
 	}

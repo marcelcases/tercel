@@ -33,12 +33,12 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) == 1 && args[0] == "--version" {
+	if len(args) == 1 && (args[0] == "--version" || args[0] == "version") {
 		fmt.Println(version)
 		return nil
 	}
 	if len(args) == 0 {
-		return errors.New("expected agent, pair, revoke, status, upgrade, or uninstall")
+		return errors.New("expected agent, pair, revoke, status, update, version, or uninstall")
 	}
 
 	command := args[0]
@@ -86,13 +86,13 @@ func run(args []string) error {
 			return errors.New("--wait is only valid with pair")
 		}
 		return call(*home, "status")
-	case "upgrade":
+	case "update", "upgrade": // Keep the old command working for existing installs.
 		if *wait {
 			return errors.New("--wait is only valid with pair")
 		}
 		return upgrade(*home)
 	default:
-		return errors.New("expected agent, pair, revoke, status, upgrade, or uninstall")
+		return errors.New("expected agent, pair, revoke, status, update, version, or uninstall")
 	}
 }
 
@@ -194,14 +194,14 @@ func printStatus(status localapi.Status) {
 		versionText = "unknown"
 	}
 	if !status.Paired {
-		fmt.Printf("Tercel v%s is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo upgrade, run tercel upgrade\nTo uninstall, run tercel uninstall\n", versionText)
+		fmt.Printf("Tercel v%s is installed.\n\nNo Tercel passkey is paired.\n\nTo create a passkey, run tercel pair\nTo update, run tercel update\nTo uninstall, run tercel uninstall\n", versionText)
 		return
 	}
 	fmt.Printf("Tercel v%s is up.\n\n", versionText)
 	if len(status.Sessions) == 0 {
 		fmt.Print("No active sessions.\n\nGo to te.rcel.xyz to access your terminal\n\n")
 		printStatusTimes(status)
-		fmt.Print("\nTo upgrade, run tercel upgrade\nTo revoke passkey, run tercel revoke\nTo uninstall, run tercel uninstall\n")
+		fmt.Print("\nTo update, run tercel update\nTo revoke passkey, run tercel revoke\nTo uninstall, run tercel uninstall\n")
 		return
 	}
 	fmt.Printf("Active sessions     %d\n\n", len(status.Sessions))
@@ -212,7 +212,7 @@ func printStatus(status localapi.Status) {
 	}
 	fmt.Printf("User                %s\nConnection          %s\nTransport           %s\nLatency             %s\nIncoming IP         %s\n", valueOr(session.User, "unknown"), valueOr(session.Connection, "unknown"), valueOr(session.Transport, "unknown"), latency, valueOr(session.IncomingIP, "unknown"))
 	printStatusTimes(status)
-	fmt.Print("\nTo upgrade, run tercel upgrade\nTo revoke passkey, run tercel revoke\nTo uninstall, run tercel uninstall\n")
+	fmt.Print("\nTo update, run tercel update\nTo revoke passkey, run tercel revoke\nTo uninstall, run tercel uninstall\n")
 }
 
 func summarizeSessions(sessions []localapi.SessionStatus) localapi.SessionStatus {
